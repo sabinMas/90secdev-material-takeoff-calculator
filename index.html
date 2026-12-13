@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Material Takeoff Calculator</title>
+<style>
+  :root {
+    --bg: #0f1419;
+    --panel: #1a222c;
+    --panel-2: #232d39;
+    --border: #2f3b49;
+    --text: #e6edf3;
+    --muted: #8b98a8;
+    --accent: #4cc2ff;
+    --accent-dim: #2a6b8f;
+    --danger: #ff6b6b;
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap {
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 20px 16px 60px;
+  }
+  header h1 {
+    font-size: 1.4rem;
+    margin: 0 0 4px;
+  }
+  header p {
+    margin: 0 0 20px;
+    color: var(--muted);
+    font-size: 0.9rem;
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px;
+    margin-bottom: 18px;
+  }
+  label {
+    display: block;
+    font-size: 0.8rem;
+    color: var(--muted);
+    margin-bottom: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .row {
+    display: flex;
+    gap: 12px;
+  }
+  .row > .field { flex: 1; }
+  .field { margin-bottom: 16px; }
+  input[type="number"], select {
+    width: 100%;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 12px;
+    border-radius: 8px;
+    font-size: 1rem;
+    outline: none;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  input:focus, select:focus { border-color: var(--accent); }
+  select {
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%238b98a8' stroke-width='2'><path d='M6 9l6 6 6-6'/></svg>");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    padding-right: 36px;
+  }
+  .material-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+  .mat-btn {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 14px 10px;
+    border-radius: 8px;
+    font-size: 0.95rem;
+    cursor: pointer;
+    text-align: center;
+    transition: border-color .15s, background .15s;
+  }
+  .mat-btn:hover { border-color: var(--accent-dim); }
+  .mat-btn.active {
+    border-color: var(--accent);
+    background: rgba(76,194,255,0.12);
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .mat-btn .ico { display: block; font-size: 1.4rem; margin-bottom: 4px; }
+  .unit-toggle {
+    display: flex;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .unit-btn {
+    flex: 1;
+    background: var(--panel-2);
+    color: var(--muted);
+    border: none;
+    padding: 11px;
+    font-size: 0.92rem;
+    cursor: pointer;
+  }
+  .unit-btn + .unit-btn { border-left: 1px solid var(--border); }
+  .unit-btn.active {
+    background: rgba(76,194,255,0.14);
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .opts { margin-top: 16px; }
+  .checkrow {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .checkrow input { width: auto; }
+  .checkrow label {
+    margin: 0;
+    text-transform: none;
+    letter-spacing: 0;
+    font-size: 0.92rem;
+    color: var(--text);
+  }
+  button.primary {
+    width: 100%;
+    background: var(--accent);
+    color: #04202e;
+    border: none;
+    padding: 14px;
+    border-radius: 8px;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  button.primary:active { transform: translateY(1px); }
+  .result-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 14px;
+  }
+  .result-head h2 { font-size: 1.1rem; margin: 0; }
+  .result-head .sub { color: var(--muted); font-size: 0.85rem; }
+  .list-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+    gap: 12px;
+  }
+  .list-item:last-child { border-bottom: none; }
+  .list-item .name { font-weight: 600; }
+  .list-item .note { color: var(--muted); font-size: 0.82rem; }
+  .list-item .qty {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--accent);
+    white-space: nowrap;
+  }
+  .empty { color: var(--muted); text-align: center; padding: 24px 0; }
+  .saved-item {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+    margin-bottom: 10px;
+    cursor: pointer;
+  }
+  .saved-item:hover { border-color: var(--accent-dim); }
+  .saved-item .top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .saved-item .title { font-weight: 600; }
+  .saved-item .meta { color: var(--muted); font-size: 0.82rem; margin-top: 2px; }
+  .del {
+    background: none;
+    border: none;
+    color: var(--danger);
+    font-size: 0.85rem;
+    cursor: pointer;
+    padding: 4px 8px;
+  }
+  .section-title {
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    margin: 28px 0 10px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Material Takeoff Calculator</h1>
+    <p>Enter room dimensions, pick a material, and get a shopping list.</p>
+  </header>
+
+  <div class="card">
+    <div class="field">
+      <label>Units</label>
+      <div class="unit-toggle" id="unitToggle">
+        <button type="button" class="unit-btn active" data-unit="ft">Feet</button>
+        <button type="button" class="unit-btn" data-unit="m">Meters</button>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="field">
+        <label for="length">Length (<span class="ul">ft</span>)</label>
+        <input type="number" id="length" min="0" step="0.1" inputmode="decimal" placeholder="0">
+      </div>
+      <div class="field">
+        <label for="width">Width (<span class="ul">ft</span>)</label>
+        <input type="number" id="width" min="0" step="0.1" inputmode="decimal" placeholder="0">
+      </div>
+      <div class="field">
+        <label for="height">Height (<span class="ul">ft</span>)</label>
+        <input type="number" id="height" min="0" step="0.1" inputmode="decimal" placeholder="0">
+      </div>
+    </div>
+
+    <div class="field" style="margin-bottom:0">
+      <label>Material</label>
+      <div class="material-grid" id="materials">
+        <button type="button" class="mat-btn active" data-mat="drywall"><span class="ico">🧱</span>Drywall</button>
+        <button type="button" class="mat-btn" data-mat="paint"><span class="ico">🎨</span>Paint</button>
+        <button type="button" class="mat-btn" data-mat="flooring"><span class="ico">🪵</span>Flooring</button>
+        <button type="button" class="mat-btn" data-mat="concrete"><span class="ico">🧊</span>Concrete</button>
+      </div>
+    </div>
+
+    <div class="opts" id="opts"></div>
+
+    <div class="row" style="margin-top:4px">
+      <div class="field" style="flex:1; margin-bottom:16px">
+        <label for="waste">Waste %</label>
+        <input type="number" id="waste" min="0" step="1" inputmode="decimal" value="10">
+      </div>
+    </div>
+
+    <button type="button" class="primary" id="calcBtn">Build Shopping List</button>
+  </div>
+
+  <div class="card" id="resultCard">
+    <div class="result-head">
+      <h2>Shopping List</h2>
+      <span class="sub" id="resultSub"></span>
+    </div>
+    <div id="results"><div class="empty">Fill in the dimensions above to get started.</div></div>
+    <button type="button" class="primary" id="saveBtn" style="margin-top:16px; display:none;">Save This Takeoff</button>
+  </div>
+
+  <div class="section-title">Saved Takeoffs</div>
+  <div id="savedList"><div class="empty">Nothing saved yet.</div></div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var STORAGE_KEY = "mtc.takeoffs.v1";
+  var STATE_KEY = "mtc.state.v2";
+
+  // ---- Unit conversion ---------------------------------------------------
+  // Everything is stored canonically in FEET (lengths) and SQUARE FEET
+  // (areas) so the material math never changes with the display unit.
+  // Display values are derived from the canonical store, and user input is
+  // converted back to canonical immediately. Because toggling the unit only
+  // re-renders from the canonical store (it never writes to it), switching
+  // back and forth cannot drift the numbers.
+  var LEN_FACTOR = { ft: 1, m: 0.3048 };          // display length = feet * factor
+  var AREA_FACTOR = { ft: 1, m: 0.09290304 };     // display area = sqft * factor
+  var VOL_M3 = 0.0283168;                          // cubic feet -> cubic meters
+  var LEN_LABEL = { ft: "ft", m: "m" };
+  var AREA_LABEL = { ft: "sq ft", m: "m²" };
+
+  // ---- Material options UI ----------------------------------------------
+  // Each material declares extra inputs and a calc function. "dim" options
+  // carry their own canonical base ("len" = feet, "area" = sq ft) plus
+  // per-unit display factors, so they convert alongside the room inputs.
+  var MATERIALS = {
+    drywall: {
+      label: "Drywall",
+      options: [
+        { type: "check", id: "dw_ceiling", label: "Include ceiling", checked: true }
+      ],
+      calc: function (d, o) {
+        // Wall area = perimeter * height; optionally add ceiling (L*W).
+        var walls = 2 * (d.length + d.width) * d.height;
+        var ceiling = o.dw_ceiling ? d.length * d.width : 0;
+        var area = (walls + ceiling) * d.wasteMult;
+        var sheet = 32; // 4ft x 8ft sheet
+        var sheets = Math.ceil(area / sheet);
+        var screws = Math.ceil(sheets * 32); // ~32 screws per sheet
+        // Joint compound: ~1 box (3.5 gal) per ~6 sheets; tape ~500 ft per roll.
+        var compound = Math.ceil(sheets / 6);
+        var tapeRolls = Math.ceil((sheets * 40) / 500);
+        return {
+          summary: d.aFmt(area) + " of surface",
+          items: [
+            { name: "Drywall sheets", qty: sheets, note: "4 ft × 8 ft (32 sq ft each)" },
+            { name: "Drywall screws", qty: screws, note: "1-1/4 in, ~32 per sheet" },
+            { name: "Joint compound", qty: compound, note: "boxes (3.5 gal)" },
+            { name: "Joint tape", qty: tapeRolls, note: "rolls (500 ft)" }
+          ]
+        };
+      }
+    },
+    paint: {
+      label: "Paint",
+      options: [
+        { type: "check", id: "pt_ceiling", label: "Include ceiling", checked: false },
+        { type: "number", id: "pt_coats", label: "Coats", value: 2, min: 1, step: 1 }
+      ],
+      calc: function (d, o) {
+        var walls = 2 * (d.length + d.width) * d.height;
+        var ceiling = o.pt_ceiling ? d.length * d.width : 0;
+        var coats = Math.max(1, o.pt_coats || 1);
+        var area = (walls + ceiling) * coats * d.wasteMult;
+        var coverage = 350; // sq ft per gallon
+        var gallons = Math.ceil(area / coverage);
+        var perimeter = 2 * (d.length + d.width);
+        var tapeRolls = Math.ceil(perimeter / 180); // 180 ft per roll
+        return {
+          summary: d.aFmt(area) + " painted (" + coats + " coat" + (coats > 1 ? "s" : "") + ")",
+          items: [
+            { name: "Paint", qty: gallons, note: "gallons (~350 sq ft each)" },
+            { name: "Primer", qty: Math.ceil((walls + ceiling) * d.wasteMult / coverage), note: "gallons (1 coat)" },
+            { name: "Painter's tape", qty: tapeRolls, note: "rolls (180 ft)" },
+            { name: "Roller covers", qty: Math.max(2, gallons), note: "9 in nap" }
+          ]
+        };
+      }
+    },
+    flooring: {
+      label: "Flooring",
+      options: [
+        { type: "dim", id: "fl_box", base: "area", label: "Area per box", def: 20,
+          imperial: { factor: 1, suffix: "sq ft", step: 0.1 },
+          metric: { factor: 0.09290304, suffix: "m²", step: 0.01 } }
+      ],
+      calc: function (d, o) {
+        var area = d.length * d.width;                 // sq ft
+        var withWaste = area * d.wasteMult;
+        var perBox = Math.max(0.01, o.fl_box || 20);   // canonical sq ft
+        var boxes = Math.ceil(withWaste / perBox);
+        var underlay = Math.ceil(area / 100);          // rolls cover ~100 sq ft
+        return {
+          summary: d.aFmt(area) + " floor (" + d.aFmt(withWaste) + " with waste)",
+          items: [
+            { name: "Flooring", qty: boxes, note: "boxes (" + d.aFmt(perBox) + " each)" },
+            { name: "Underlayment", qty: underlay, note: "rolls (~100 sq ft)" },
+            { name: "Transition strips", qty: 2, note: "doorways (estimate)" }
+          ]
+        };
+      }
+    },
+    concrete: {
+      label: "Concrete",
+      options: [
+        { type: "dim", id: "cc_thick", base: "len", label: "Slab thickness", def: 4 / 12,
+          imperial: { factor: 12, suffix: "in", step: 0.5 },
+          metric: { factor: 30.48, suffix: "cm", step: 0.5 } },
+        { type: "select", id: "cc_bag", label: "Bag size", value: "80",
+          choices: [["80", "80 lb (0.60 cu ft)"], ["60", "60 lb (0.45 cu ft)"], ["40", "40 lb (0.30 cu ft)"]] }
+      ],
+      calc: function (d, o) {
+        var thickFt = o.cc_thick || (4 / 12);               // canonical feet
+        var volFt = d.length * d.width * thickFt * d.wasteMult; // cubic feet
+        var bagYield = { "80": 0.60, "60": 0.45, "40": 0.30 }[o.cc_bag] || 0.60;
+        var bags = Math.ceil(volFt / bagYield);
+        var readyQty, readyNote;
+        if (d.unit === "m") {
+          readyQty = Math.ceil(volFt * VOL_M3 * 100) / 100;
+          readyNote = "cubic meters";
+        } else {
+          readyQty = Math.ceil((volFt / 27) * 10) / 10;
+          readyNote = "cubic yards";
+        }
+        return {
+          summary: d.vFmt(volFt) + " with waste",
+          items: [
+            { name: "Concrete mix", qty: bags, note: o.cc_bag + " lb bags" },
+            { name: "Or ready-mix", qty: readyQty, note: readyNote },
+            { name: "Rebar / mesh", qty: Math.ceil(d.length * d.width / 25), note: "panels (est.)" }
+          ]
+        };
+      }
+    }
+  };
+
+  var current = "drywall";
+  var lastResult = null;
+  var unit = "ft";
+  // Canonical room dimensions, always in feet.
+  var roomFt = { length: 0, width: 0, height: 0 };
+  // Canonical values for "dim" options, keyed by id (feet or sq ft per base).
+  var optCanon = {};
+
+  // ---- DOM refs ----------------------------------------------------------
+  var $ = function (id) { return document.getElementById(id); };
+  var elLength = $("length"), elWidth = $("width"), elHeight = $("height"), elWaste = $("waste");
+  var elOpts = $("opts"), elResults = $("results"), elResultSub = $("resultSub");
+  var elSaveBtn = $("saveBtn"), elSavedList = $("savedList");
+  var elUnitToggle = $("unitToggle");
+
+  // ---- Helpers -----------------------------------------------------------
+  function fmt(n) {
+    if (!isFinite(n)) return "0";
+    return (Math.round(n * 100) / 100).toLocaleString();
+  }
+  function num(el) {
+    var v = parseFloat(el.value);
+    return isNaN(v) ? 0 : v;
+  }
+  // Round for display and drop trailing zeros so re-rendering looks clean.
+  function trimNum(x) {
+    if (!x) return "";
+    return String(Math.round(x * 10000) / 10000);
+  }
+  function dimSpec(opt) { return unit === "m" ? opt.metric : opt.imperial; }
+
+  // ---- Room input <-> canonical feet ------------------------------------
+  function onRoomInput() {
+    var f = LEN_FACTOR[unit];
+    roomFt.length = num(elLength) / f;
+    roomFt.width = num(elWidth) / f;
+    roomFt.height = num(elHeight) / f;
+    persistState();
+    calculate();
+  }
+  function renderRoomInputs() {
+    var f = LEN_FACTOR[unit];
+    elLength.value = trimNum(roomFt.length * f);
+    elWidth.value = trimNum(roomFt.width * f);
+    elHeight.value = trimNum(roomFt.height * f);
+  }
+  function updateUnitLabels() {
+    var spans = document.querySelectorAll(".ul");
+    Array.prototype.forEach.call(spans, function (s) { s.textContent = LEN_LABEL[unit]; });
+    Array.prototype.forEach.call(elUnitToggle.querySelectorAll(".unit-btn"), function (b) {
+      b.classList.toggle("active", b.getAttribute("data-unit") === unit);
+    });
+  }
+
+  // ---- Options rendering -------------------------------------------------
+  function renderOptions() {
+    var mat = MATERIALS[current];
+    elOpts.innerHTML = "";
+    mat.options.forEach(function (opt) {
+      if (opt.type === "check") {
+        var wrap = document.createElement("div");
+        wrap.className = "checkrow";
+        var input = document.createElement("input");
+        input.type = "checkbox";
+        input.id = opt.id;
+        input.checked = !!opt.checked;
+        input.addEventListener("change", function () { persistState(); calculate(); });
+        var label = document.createElement("label");
+        label.htmlFor = opt.id;
+        label.textContent = opt.label;
+        wrap.appendChild(input);
+        wrap.appendChild(label);
+        elOpts.appendChild(wrap);
+      } else if (opt.type === "number") {
+        var field = document.createElement("div");
+        field.className = "field";
+        var lab = document.createElement("label");
+        lab.htmlFor = opt.id;
+        lab.textContent = opt.label;
+        var inp = document.createElement("input");
+        inp.type = "number";
+        inp.id = opt.id;
+        inp.value = opt.value;
+        if (opt.min != null) inp.min = opt.min;
+        if (opt.step != null) inp.step = opt.step;
+        inp.inputMode = "decimal";
+        inp.addEventListener("input", function () { persistState(); calculate(); });
+        field.appendChild(lab);
+        field.appendChild(inp);
+        elOpts.appendChild(field);
+      } else if (opt.type === "dim") {
+        if (optCanon[opt.id] == null) optCanon[opt.id] = opt.def;
+        var spec = dimSpec(opt);
+        var df = document.createElement("div");
+        df.className = "field";
+        var dl = document.createElement("label");
+        dl.htmlFor = opt.id;
+        dl.textContent = opt.label + " (" + spec.suffix + ")";
+        var di = document.createElement("input");
+        di.type = "number";
+        di.id = opt.id;
+        di.min = 0;
+        di.step = spec.step;
+        di.inputMode = "decimal";
+        di.value = trimNum(optCanon[opt.id] * spec.factor);
+        di.addEventListener("input", (function (o) {
+          return function () {
+            var s = dimSpec(o);
+            optCanon[o.id] = (parseFloat(di.value) || 0) / s.factor;
+            persistState();
+            calculate();
+          };
+        })(opt));
+        df.appendChild(dl);
+        df.appendChild(di);
+        elOpts.appendChild(df);
+      } else if (opt.type === "select") {
+        var f = document.createElement("div");
+        f.className = "field";
+        var l = document.createElement("label");
+        l.htmlFor = opt.id;
+        l.textContent = opt.label;
+        var sel = document.createElement("select");
+        sel.id = opt.id;
+        opt.choices.forEach(function (c) {
+          var o = document.createElement("option");
+          o.value = c[0];
+          o.textContent = c[1];
+          sel.appendChild(o);
+        });
+        sel.value = opt.value;
+        sel.addEventListener("change", function () { persistState(); calculate(); });
+        f.appendChild(l);
+        f.appendChild(sel);
+        elOpts.appendChild(f);
+      }
+    });
+  }
+
+  function readOptions() {
+    var out = {};
+    MATERIALS[current].options.forEach(function (opt) {
+      if (opt.type === "dim") { out[opt.id] = optCanon[opt.id]; return; }
+      var el = $(opt.id);
+      if (!el) return;
+      if (opt.type === "check") out[opt.id] = el.checked;
+      else if (opt.type === "number") out[opt.id] = parseFloat(el.value) || 0;
+      else out[opt.id] = el.value;
+    });
+    return out;
+  }
+
+  // ---- Calculate ---------------------------------------------------------
+  function buildDims() {
+    var waste = num(elWaste);
+    return {
+      length: roomFt.length,
+      width: roomFt.width,
+      height: roomFt.height,
+      wasteMult: 1 + Math.max(0, waste) / 100,
+      unit: unit,
+      aFmt: function (sqft) { return fmt(sqft * AREA_FACTOR[unit]) + " " + AREA_LABEL[unit]; },
+      vFmt: function (cuft) {
+        if (unit === "m") return fmt(cuft * VOL_M3) + " m³";
+        return fmt(cuft) + " cu ft (" + fmt(cuft / 27) + " cu yd)";
+      }
+    };
+  }
+
+  function calculate() {
+    var dims = buildDims();
+    var waste = num(elWaste);
+
+    if (dims.length <= 0 || dims.width <= 0) {
+      elResults.innerHTML = '<div class="empty">Enter a length and width greater than zero.</div>';
+      elResultSub.textContent = "";
+      elSaveBtn.style.display = "none";
+      lastResult = null;
+      return;
+    }
+
+    var opts = readOptions();
+    var res = MATERIALS[current].calc(dims, opts);
+
+    var html = "";
+    res.items.forEach(function (it) {
+      html += '<div class="list-item">' +
+        '<div><div class="name">' + esc(it.name) + '</div>' +
+        '<div class="note">' + esc(it.note || "") + '</div></div>' +
+        '<div class="qty">' + fmt(it.qty) + '</div></div>';
+    });
+    elResults.innerHTML = html;
+    elResultSub.textContent = MATERIALS[current].label + " · " + res.summary;
+    elSaveBtn.style.display = "block";
+
+    lastResult = {
+      material: current,
+      label: MATERIALS[current].label,
+      dims: { length: roomFt.length, width: roomFt.width, height: roomFt.height }, // feet
+      unit: unit,
+      waste: waste,
+      summary: res.summary,
+      items: res.items,
+      ts: Date.now()
+    };
+    persistState();
+  }
+
+  function esc(s) {
+    return String(s).replace(/[&<>"]/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+    });
+  }
+
+  // ---- Material selection ------------------------------------------------
+  $("materials").addEventListener("click", function (e) {
+    var btn = e.target.closest(".mat-btn");
+    if (!btn) return;
+    current = btn.getAttribute("data-mat");
+    Array.prototype.forEach.call(this.querySelectorAll(".mat-btn"), function (b) {
+      b.classList.toggle("active", b === btn);
+    });
+    renderOptions();
+    persistState();
+    calculate();
+  });
+
+  $("calcBtn").addEventListener("click", calculate);
+
+  // ---- Unit toggle -------------------------------------------------------
+  elUnitToggle.addEventListener("click", function (e) {
+    var btn = e.target.closest(".unit-btn");
+    if (!btn) return;
+    var next = btn.getAttribute("data-unit");
+    if (next === unit) return;
+    unit = next;
+    // Re-render displays from the unchanged canonical store, then recalc.
+    updateUnitLabels();
+    renderRoomInputs();
+    renderOptions();
+    persistState();
+    calculate();
+  });
+
+  // ---- Saved takeoffs ----------------------------------------------------
+  function loadSaved() {
+    try {
+      return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+    } catch (e) { return []; }
+  }
+  function storeSaved(list) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+  }
+  function renderSaved() {
+    var list = loadSaved();
+    if (!list.length) {
+      elSavedList.innerHTML = '<div class="empty">Nothing saved yet.</div>';
+      return;
+    }
+    elSavedList.innerHTML = "";
+    list.forEach(function (t, i) {
+      var div = document.createElement("div");
+      div.className = "saved-item";
+      var d = t.dims;
+      var u = t.unit || "ft";
+      var f = LEN_FACTOR[u];
+      var date = new Date(t.ts).toLocaleString();
+      div.innerHTML =
+        '<div class="top">' +
+          '<span class="title">' + esc(t.label) + '</span>' +
+          '<button class="del" data-i="' + i + '">Delete</button>' +
+        '</div>' +
+        '<div class="meta">' + trimNum(d.length * f) + ' × ' + trimNum(d.width * f) + ' × ' +
+          trimNum(d.height * f) + ' ' + LEN_LABEL[u] + ' · ' + t.waste + '% waste · ' +
+          esc(t.summary) + '</div>' +
+        '<div class="meta">' + esc(date) + '</div>';
+      div.addEventListener("click", function (e) {
+        if (e.target.classList.contains("del")) {
+          e.stopPropagation();
+          var arr = loadSaved();
+          arr.splice(i, 1);
+          storeSaved(arr);
+          renderSaved();
+          return;
+        }
+        restoreTakeoff(t);
+      });
+      elSavedList.appendChild(div);
+    });
+  }
+
+  function restoreTakeoff(t) {
+    // Dims are stored canonically in feet; display in the saved unit.
+    roomFt.length = t.dims.length;
+    roomFt.width = t.dims.width;
+    roomFt.height = t.dims.height;
+    unit = t.unit || "ft";
+    elWaste.value = t.waste;
+    current = t.material;
+    Array.prototype.forEach.call($("materials").querySelectorAll(".mat-btn"), function (b) {
+      b.classList.toggle("active", b.getAttribute("data-mat") === current);
+    });
+    updateUnitLabels();
+    renderRoomInputs();
+    renderOptions();
+    calculate();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  elSaveBtn.addEventListener("click", function () {
+    if (!lastResult) return;
+    var list = loadSaved();
+    list.unshift(lastResult);
+    storeSaved(list);
+    renderSaved();
+  });
+
+  // ---- State persistence (current inputs) --------------------------------
+  // Canonical values (feet / sq ft) are stored so the restored session is
+  // unit-independent, just like the math.
+  function persistState() {
+    var nonDim = {};
+    MATERIALS[current].options.forEach(function (opt) {
+      if (opt.type === "dim") return;
+      var el = $(opt.id);
+      if (!el) return;
+      nonDim[opt.id] = (el.type === "checkbox") ? el.checked : el.value;
+    });
+    var state = {
+      unit: unit,
+      material: current,
+      roomFt: roomFt,
+      optCanon: optCanon,
+      waste: elWaste.value,
+      opts: nonDim
+    };
+    localStorage.setItem(STATE_KEY, JSON.stringify(state));
+  }
+
+  function restoreState() {
+    var state;
+    try { state = JSON.parse(localStorage.getItem(STATE_KEY)); } catch (e) { state = null; }
+    if (!state) { updateUnitLabels(); renderOptions(); return; }
+    unit = state.unit === "m" ? "m" : "ft";
+    current = state.material || "drywall";
+    if (state.roomFt) roomFt = {
+      length: state.roomFt.length || 0,
+      width: state.roomFt.width || 0,
+      height: state.roomFt.height || 0
+    };
+    if (state.optCanon) optCanon = state.optCanon;
+    elWaste.value = state.waste != null ? state.waste : 10;
+    Array.prototype.forEach.call($("materials").querySelectorAll(".mat-btn"), function (b) {
+      b.classList.toggle("active", b.getAttribute("data-mat") === current);
+    });
+    updateUnitLabels();
+    renderRoomInputs();
+    renderOptions();
+    // Restore non-dimensional option values after they are rendered.
+    if (state.opts) {
+      Object.keys(state.opts).forEach(function (k) {
+        var el = $(k);
+        if (!el) return;
+        if (el.type === "checkbox") el.checked = !!state.opts[k];
+        else el.value = state.opts[k];
+      });
+    }
+    calculate();
+  }
+
+  [elLength, elWidth, elHeight].forEach(function (el) {
+    el.addEventListener("input", onRoomInput);
+  });
+  elWaste.addEventListener("input", function () { persistState(); calculate(); });
+
+  // ---- Init --------------------------------------------------------------
+  restoreState();
+  renderSaved();
+})();
+</script>
+</body>
+</html>
